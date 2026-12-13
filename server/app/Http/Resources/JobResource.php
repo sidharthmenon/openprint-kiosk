@@ -14,6 +14,9 @@ class JobResource extends JsonResource
     /** @return array<string, mixed> */
     public function toArray(Request $request): array
     {
+        // Jobs are only listed to the shop PC that owns them, so its settings apply.
+        $machine = $request->user('machine');
+
         return [
             'orderId' => $this->order_id,
             'docId' => $this->id,
@@ -27,6 +30,8 @@ class JobResource extends JsonResource
                 'copies' => $this->copies,
                 'sides' => $this->sides,
                 'pageRange' => $this->page_range,
+                'separatorsBefore' => $machine->separators_before,
+                'separatorsAfter' => $machine->separators_after,
             ],
             'printerName' => $this->when($this->printer_name !== null, $this->printer_name),
         ];

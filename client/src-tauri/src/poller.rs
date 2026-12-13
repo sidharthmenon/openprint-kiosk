@@ -26,6 +26,11 @@ pub struct Settings {
     pub copies: u32,
     pub sides: String,
     pub page_range: Option<String>,
+    /// The shop's separator sheets; servers that predate the setting send none.
+    #[serde(default = "prepare::one")]
+    pub separators_before: u32,
+    #[serde(default = "prepare::one")]
+    pub separators_after: u32,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -178,6 +183,8 @@ async fn print_job(core: Arc<Core>, printer: String, job: Job) {
         sides: job.settings.sides.clone(),
         page_range: job.settings.page_range.clone(),
         duplex_capable,
+        separators_before: job.settings.separators_before,
+        separators_after: job.settings.separators_after,
     };
     let exe = std::env::current_exe().unwrap_or_default();
     let prepared = match prepare::prepare_isolated(&exe, &download.bytes, &request).await {
@@ -317,7 +324,15 @@ fn priced_too_low(source_pages: u32, pages_declared: Option<u32>) -> Option<Stri
 
 #[cfg(test)]
 mod tests {
-    use super::priced_too_low;
+    use super::{priced_too_low, Settings};
+
+    #[test]
+    fn separators_default_to_one_when_the_server_sends_none() {
+        let old: Settings = serde_json::from_value(serde_json::json!({ "color": "bw", "copies": 1, "sides": "single", "pageRange": null })).unwrap();
+        assert_eq!((old.separators_before, old.separators_after), (1, 1));
+        let set: Settings = serde_json::from_value(serde_json::json!({ "color": "bw", "copies": 1, "sides": "single", "pageRange": null, "separatorsBefore": 0, "separatorsAfter": 2 })).unwrap();
+        assert_eq!((set.separators_before, set.separators_after), (0, 2));
+    }
 
     #[test]
     fn refuses_more_pages_than_were_priced() {

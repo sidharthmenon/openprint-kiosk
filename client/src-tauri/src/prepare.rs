@@ -13,8 +13,6 @@ use std::collections::HashMap;
 use std::io::{Cursor, Read, Write};
 use std::time::Duration;
 
-const LEADING_SEPARATORS: u32 = 1;
-const TRAILING_SEPARATORS: u32 = 1;
 const A4: (f32, f32) = (595.0, 842.0);
 const IMAGE_MARGIN: f32 = 28.0;
 const MAX_OUTPUT_PAGES: usize = 5000;
@@ -27,6 +25,16 @@ pub struct Request {
     pub sides: String,
     pub page_range: Option<String>,
     pub duplex_capable: bool,
+    /// Blank separator units before and after the document, set per shop (0 to 3).
+    #[serde(default = "one")]
+    pub separators_before: u32,
+    #[serde(default = "one")]
+    pub separators_after: u32,
+}
+
+/// The separator count when the server sends none: one unit before and after, as before shops could set it.
+pub fn one() -> u32 {
+    1
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -103,7 +111,9 @@ pub fn prepare(bytes: &[u8], request: &Request) -> Result<Prepared, String> {
         return Err("document has no pages".into());
     }
     let selected = select_pages(request.page_range.as_deref(), page_count).ok_or("page range selects no pages")?;
-    let sheets = layout(&selected, request.copies.max(1), duplex, LEADING_SEPARATORS, TRAILING_SEPARATORS);
+    // The counts come from the server; never more than the 3 the admin form allows.
+    let (lead, trail) = (request.separators_before.min(3), request.separators_after.min(3));
+    let sheets = layout(&selected, request.copies.max(1), duplex, lead, trail);
     if sheets.len() > MAX_OUTPUT_PAGES {
         return Err("document too large to prepare".into());
     }
@@ -359,7 +369,15 @@ mod tests {
     }
 
     fn request(range: Option<&str>, copies: u32) -> Request {
-        Request { color: "bw".into(), copies, sides: "single".into(), page_range: range.map(String::from), duplex_capable: false }
+        Request {
+            color: "bw".into(),
+            copies,
+            sides: "single".into(),
+            page_range: range.map(String::from),
+            duplex_capable: false,
+            separators_before: 1,
+            separators_after: 1,
+        }
     }
 
     fn sample_pdf(pages: u32) -> Vec<u8> {
@@ -395,6 +413,25 @@ mod tests {
         assert!(second.has(b"MediaBox"), "inherited MediaBox copied down");
         let blank = doc.get_dictionary(pages[&1]).unwrap();
         assert!(!blank.has(b"Contents"));
+    }
+
+    #[test]
+    fn shop_separator_counts_shape_the_output() {
+        let blank_pages = |prepared: &Prepared| {
+            let doc = Document::load_mem(&prepared.pdf).unwrap();
+            doc.get_pages().values().map(|id| !doc.get_dictionary(*id).unwrap().has(b"Contents")).collect::<Vec<_>>()
+        };
+        let mut none = request(None, 1);
+        (none.separators_before, none.separators_after) = (0, 0);
+        assert_eq!(blank_pages(&prepare(&sample_pdf(2), &none).unwrap()), [false, false]);
+
+        let mut more = request(None, 1);
+        (more.separators_before, more.separators_after) = (2, 1);
+        assert_eq!(blank_pages(&prepare(&sample_pdf(2), &more).unwrap()), [true, true, false, false, true]);
+
+        let mut too_many = request(None, 1);
+        too_many.separators_before = 50;
+        assert_eq!(prepare(&sample_pdf(1), &too_many).unwrap().total_pages, 3 + 1 + 1, "capped at 3");
     }
 
     #[test]

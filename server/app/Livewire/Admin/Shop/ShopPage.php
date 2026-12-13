@@ -108,7 +108,20 @@ class ShopPage extends Component implements HasActions, HasForms, HasTable
                 ->label('Auto-paid')
                 ->helperText('For counter payment. On: orders print as soon as they are placed. Off: staff tap "Mark paid" after the customer pays.')
                 ->hidden(fn (Get $get): bool => (bool) $get('free_printing') || in_array($get('payment_mode'), [PaymentMode::Online, PaymentMode::Online->value], true)),
+            Section::make('Separator sheets')
+                ->description('Blank sheets around each printed document, so staff can tell customers\' prints apart. A double-sided separator is a whole sheet.')
+                ->schema([
+                    Grid::make(2)->schema([
+                        $this->separatorSelect('separators_before', 'Before each document'),
+                        $this->separatorSelect('separators_after', 'After each document'),
+                    ]),
+                ]),
         ];
+    }
+
+    private function separatorSelect(string $name, string $label): Select
+    {
+        return Select::make($name)->label($label)->options([0 => '0', 1 => '1', 2 => '2', 3 => '3'])->default(1)->required();
     }
 
     private function priceInput(string $key): TextInput

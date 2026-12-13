@@ -102,7 +102,17 @@ class AgentApiTest extends TestCase
         $this->assertFalse($jobs[0]['held']);
         $this->assertSame('Colour A3', $jobs[0]['printerName']);
         $this->assertArrayNotHasKey('printerName', $jobs[1]);
-        $this->assertSame(['color' => 'bw', 'copies' => 1, 'sides' => 'single', 'pageRange' => null], $jobs[1]['settings']);
+        $this->assertSame(['color' => 'bw', 'copies' => 1, 'sides' => 'single', 'pageRange' => null, 'separatorsBefore' => 1, 'separatorsAfter' => 1], $jobs[1]['settings']);
+    }
+
+    public function test_jobs_carry_the_shops_separator_sheets(): void
+    {
+        $this->machine->update(['separators_before' => 0, 'separators_after' => 2]);
+        $this->paidDocument();
+
+        $settings = $this->agent('GET', 'jobs')->assertOk()->json('0.settings');
+
+        $this->assertSame([0, 2], [$settings['separatorsBefore'], $settings['separatorsAfter']]);
     }
 
     public function test_a_closed_shop_lists_only_work_already_started(): void

@@ -25,7 +25,7 @@ class Machine extends Model implements AuthenticatableContract
 
     public const PRICE_KEYS = ['bw_single', 'bw_double', 'color_single', 'color_double'];
 
-    protected $fillable = ['business_name', 'branch_tag', 'address', 'phone', 'pricing', 'auto_paid', 'free_printing', 'payment_mode'];
+    protected $fillable = ['business_name', 'branch_tag', 'address', 'phone', 'pricing', 'auto_paid', 'free_printing', 'payment_mode', 'separators_before', 'separators_after'];
 
     protected $hidden = ['token_hash', 'pairing_code'];
 
@@ -36,6 +36,8 @@ class Machine extends Model implements AuthenticatableContract
             'auto_paid' => 'boolean',
             'free_printing' => 'boolean',
             'payment_mode' => PaymentMode::class,
+            'separators_before' => 'integer',
+            'separators_after' => 'integer',
             'open' => 'boolean',
             'pairing_expires_at' => 'datetime',
             'paired_at' => 'datetime',

@@ -58,4 +58,19 @@ class AdminPagesTest extends TestCase
         $this->assertSame(PaymentMode::Online, $shop->payment_mode);
         $this->assertSame(200, $shop->priceFor('bw', 'single'));
     }
+
+    public function test_separator_sheets_are_set_per_shop_from_0_to_3(): void
+    {
+        $this->seed(PermissionSeeder::class);
+        $this->actingAs(User::factory()->create()->assignRole('super'));
+        $create = fn (array $data) => Livewire::test(ShopPage::class)
+            ->callAction(TestAction::make('create')->table(), ['business_name' => 'Print desk', 'free_printing' => true, ...$data]);
+
+        $create(['separators_before' => 4])->assertHasFormErrors(['separators_before']);
+        $this->assertSame(0, Machine::query()->count());
+
+        $create(['separators_before' => 0, 'separators_after' => 3])->assertHasNoFormErrors();
+        $shop = Machine::query()->sole();
+        $this->assertSame([0, 3], [$shop->separators_before, $shop->separators_after]);
+    }
 }
