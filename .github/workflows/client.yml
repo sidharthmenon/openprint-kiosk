@@ -1,0 +1,108 @@
+name: Print agent
+
+# Builds the Windows and macOS installers. Pushing a v* tag (e.g. v0.1.0, matching the
+# version in client/src-tauri/tauri.conf.json) also publishes them as a GitHub release.
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+    paths: ['client/**', '.github/workflows/client.yml']
+  pull_request:
+    paths: ['client/**', '.github/workflows/client.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            name: windows
+            args: ''
+            rust_targets: ''
+            installer: client/src-tauri/target/release/bundle/nsis/*.exe
+          # One universal DMG for Intel and Apple Silicon Macs.
+          - os: macos-latest
+            name: macos
+            args: --target universal-apple-darwin
+            rust_targets: aarch64-apple-darwin,x86_64-apple-darwin
+            installer: client/src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg
+    runs-on: ${{ matrix.os }}
+    env:
+      SUMATRA_VERSION: '3.6.1'
+    defaults:
+      run:
+        working-directory: client
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.rust_targets }}
+
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: client/src-tauri
+
+      - run: npm ci
+
+      - name: Fetch SumatraPDF print engine (GPLv3)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $zip = "SumatraPDF-$env:SUMATRA_VERSION-64.zip"
+          Invoke-WebRequest "https://www.sumatrapdfreader.org/dl/rel/$env:SUMATRA_VERSION/$zip" -OutFile $zip
+          Expand-Archive $zip -DestinationPath sumatra
+          New-Item -ItemType Directory -Force src-tauri/bin | Out-Null
+          $exe = Get-ChildItem sumatra -Recurse -Filter *.exe | Select-Object -First 1
+          if (-not $exe) { throw "No exe in $zip" }
+          Copy-Item $exe.FullName src-tauri/bin/SumatraPDF.exe
+
+      # After the fetch: on Windows, tauri-build checks that bundled resources exist even for tests.
+      - name: Unit tests
+        run: cargo test --manifest-path src-tauri/Cargo.toml
+
+      - name: Build installer
+        uses: tauri-apps/tauri-action@v0
+        with:
+          projectPath: client
+          args: ${{ matrix.args }}
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: print-agent-${{ matrix.name }}
+          path: ${{ matrix.installer }}
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: installers
+          merge-multiple: true
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: installers/*
+          body: |
+            Print Agent for the shop PC. Install it, then pair it with the 6-digit code from **Make code** in the admin portal.
+
+            - **Windows:** run the `.exe` installer. Windows may show "Windows protected your PC" because the installer isn't code-signed: choose **More info → Run anyway**.
+            - **macOS** (Intel and Apple Silicon): open the `.dmg` and drag Print Agent to Applications. The app isn't notarized by Apple, so the first time, right-click it and choose **Open**, or run `xattr -dr com.apple.quarantine "/Applications/Print Agent.app"`.
+
+            The agent connects to `https://print.sidharth.xyz` by default; the settings button on the pairing screen opens the folder with `settings.json` to change it.

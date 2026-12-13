@@ -20,7 +20,7 @@ Self-service printing for print shops. Customers scan the shop's QR code, upload
 | --- | --- |
 | `server/` | Laravel 13 app: customer shop and order pages, admin portal, the agent API, Razorpay payments. |
 | `client/` | The Print Agent: a Tauri 2 desktop app (Rust core, plain HTML/JS window) for the shop PC. |
-| `.github/workflows/` | `server.yml` tests the server and publishes its Docker images; `client-windows.yml` builds the Windows installer. |
+| `.github/workflows/` | `server.yml` tests the server and publishes its Docker images; `client.yml` builds the Windows and macOS installers and publishes releases. |
 
 ## Server: local development
 
@@ -107,7 +107,7 @@ On first start the agent asks for a pairing code: use **Make code** on the shop 
   | Linux | `~/.local/share/xyz.sidharth.print` |
 
 - **Development variables:** `PSVC_SERVER_URL` overrides the settings file, `PSVC_MONITOR=off` turns off print progress tracking, and `PSVC_MONITOR_SIM=1` simulates it.
-- **Windows installer:** the `client-windows.yml` workflow builds it on every push to `main` that changes `client/`, and uploads it as the `print-agent-windows` artifact.
+- **Installers:** the `client.yml` workflow builds a Windows installer and a universal macOS `.dmg` on every push to `main` that changes `client/` (artifacts `print-agent-windows` and `print-agent-macos`). Pushing a tag such as `v0.1.0`, matching the version in `client/src-tauri/tauri.conf.json`, also publishes both on a GitHub release. Neither is code-signed, so Windows SmartScreen and macOS Gatekeeper warn on first start.
 
 ## Tests
 
