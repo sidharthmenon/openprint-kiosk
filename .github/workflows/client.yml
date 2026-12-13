@@ -4,7 +4,6 @@ name: Print agent
 # version in client/src-tauri/tauri.conf.json) also publishes them as a GitHub release.
 on:
   push:
-    branches: [main]
     tags: ['v*']
     paths: ['client/**', '.github/workflows/client.yml']
   pull_request:
