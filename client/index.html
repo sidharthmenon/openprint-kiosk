@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Print Agent</title>
+    <script type="module" src="/src/main.js"></script>
+</head>
+<body class="h-full bg-zinc-50 text-zinc-900 antialiased">
+<div x-data="agent" x-cloak class="min-h-screen">
+
+    <!-- Pair this PC -->
+    <template x-if="!info.paired">
+        <main class="flex min-h-screen items-center justify-center p-6">
+            <form class="card w-full max-w-sm space-y-4 p-6" x-on:submit.prevent="pair()">
+                <div>
+                    <h1 class="text-xl font-semibold">Pair this PC</h1>
+                    <p class="mt-1 text-sm text-zinc-600">Type the 6-digit code shown in the admin portal for this shop.</p>
+                </div>
+                <p x-show="notice" x-text="notice" class="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-800"></p>
+                <input x-model="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456"
+                       class="w-full rounded-md border border-zinc-300 px-3 py-2 text-center font-mono text-2xl tracking-[0.4em] focus:border-indigo-500 focus:outline-none">
+                <p x-show="pairError" x-text="pairError" class="text-sm text-red-700"></p>
+                <button type="submit" class="btn-primary w-full justify-center" x-bind:disabled="pairing || code.length !== 6">
+                    <span x-text="pairing ? 'Pairing…' : 'Pair'"></span>
+                </button>
+                <p class="text-xs text-zinc-500">Lost the code, or it expired? Use <b>Make code</b> on the shop in the admin portal.</p>
+                <div class="flex items-center justify-between gap-2 border-t border-zinc-100 pt-3 text-xs text-zinc-500">
+                    <span class="truncate">Server: <span class="font-mono" x-text="info.server"></span></span>
+                    <button type="button" class="rounded p-1 text-zinc-500 hover:bg-zinc-100 hover:text-zinc-800" x-on:click="openSettings()"
+                            title="Open the settings folder. Change serverUrl in settings.json, then quit and reopen the app." aria-label="Open settings folder">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4">
+                            <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/>
+                            <circle cx="12" cy="12" r="3"/>
+                        </svg>
+                    </button>
+                </div>
+            </form>
+        </main>
+    </template>
+
+    <template x-if="info.paired">
+        <div>
+            <header class="sticky top-0 z-10 border-b border-zinc-200 bg-white">
+                <div class="flex items-center gap-4 px-5 py-3">
+                    <div class="min-w-0 flex-1">
+                        <div class="flex items-center gap-2">
+                            <h1 class="truncate text-lg font-semibold" x-text="info.shop ? info.shop.businessName : ''"></h1>
+                            <span class="badge" x-bind:class="info.online ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-800'" x-text="info.online ? 'Online' : 'Offline'"></span>
+                            <span x-show="info.shop && info.shop.freePrinting" class="badge bg-sky-100 text-sky-800">Free printing</span>
+                        </div>
+                        <p class="text-xs text-zinc-500" x-text="info.shop && info.shop.branchTag ? info.shop.branchTag : ''"></p>
+                    </div>
+                    <nav class="flex gap-1">
+                        <button class="tab" x-bind:class="view === 'dashboard' && 'tab-active'" x-on:click="view = 'dashboard'">Orders</button>
+                        <button class="tab" x-bind:class="view === 'printers' && 'tab-active'" x-on:click="showPrinters()">Printers</button>
+                        <button class="tab" x-bind:class="view === 'shop' && 'tab-active'" x-on:click="view = 'shop'">Shop &amp; QR</button>
+                    </nav>
+                </div>
+                <p x-show="!info.online" class="bg-red-600 px-5 py-1.5 text-sm text-white">Offline: will print when connection returns.</p>
+                <p x-show="!info.liveProgress" class="bg-amber-500 px-5 py-1.5 text-sm text-white">Live progress unavailable. Printing continues.</p>
+                <p x-show="error" class="flex items-center justify-between bg-red-50 px-5 py-1.5 text-sm text-red-800">
+                    <span x-text="error"></span>
+                    <button class="text-xs underline" x-on:click="error = ''">Dismiss</button>
+                </p>
+            </header>
+
+            <!-- Orders -->
+            <main x-show="view === 'dashboard'" class="space-y-4 p-5">
+                <section class="card flex flex-wrap items-center gap-6 p-4">
+                    <div class="flex items-center gap-3">
+                        <button type="button" role="switch" x-bind:aria-checked="info.shop && info.shop.open"
+                                x-bind:disabled="!readiness.ready"
+                                x-on:click="setOpen(!info.shop.open)"
+                                class="relative h-7 w-12 rounded-full transition disabled:opacity-40"
+                                x-bind:class="info.shop && info.shop.open ? 'bg-emerald-500' : 'bg-zinc-300'">
+                            <span class="absolute top-1 left-1 h-5 w-5 rounded-full bg-white shadow transition"
+                                  x-bind:class="info.shop && info.shop.open && 'translate-x-5'"></span>
+                        </button>
+                        <span class="font-medium" x-text="info.shop && info.shop.open ? 'Open for orders' : 'Closed'"></span>
+                    </div>
+                    <dl class="ml-auto flex gap-6 text-sm">
+                        <div><dt class="text-zinc-500">Orders today</dt><dd class="text-lg font-semibold" x-text="totals.orders"></dd></div>
+                        <div x-show="!(info.shop && info.shop.freePrinting)"><dt class="text-zinc-500">Takings</dt><dd class="text-lg font-semibold" x-text="money(totals.amountPaise)"></dd></div>
+                        <div><dt class="text-zinc-500">Pages printed</dt><dd class="text-lg font-semibold" x-text="totals.pages"></dd></div>
+                    </dl>
+                </section>
+
+                <section x-show="!readiness.ready" class="card border-amber-300 bg-amber-50 p-4">
+                    <h2 class="font-medium text-amber-900">Before you can open</h2>
+                    <ul class="mt-2 list-disc pl-5 text-sm text-amber-900">
+                        <template x-for="key in readiness.missing" x-bind:key="key">
+                            <li x-text="readinessText(key)"></li>
+                        </template>
+                    </ul>
+                </section>
+
+                <p x-show="orders.length === 0" class="py-12 text-center text-sm text-zinc-500">No orders yet today.</p>
+
+                <template x-for="order in orders" x-bind:key="order.orderId">
+                    <article class="card">
+                        <div class="flex flex-wrap items-center gap-3 border-b border-zinc-100 px-4 py-3">
+                            <span class="rounded bg-zinc-900 px-2 py-1 font-mono text-sm font-semibold tracking-wider text-white" x-text="order.pickupCode"></span>
+                            <span class="badge" x-bind:class="badge(order.status)" x-text="label(order.status)"></span>
+                            <span class="text-sm text-zinc-600" x-text="order.customerName || 'Walk-in customer'"></span>
+                            <span class="text-sm text-zinc-500" x-text="order.customerPhone || ''"></span>
+                            <span class="text-xs text-zinc-400" x-text="time(order.createdAt)"></span>
+                            <span x-show="order.paymentMethod" class="badge bg-zinc-100 text-zinc-700" x-text="paymentLabel(order)"></span>
+                            <span x-show="order.status === 'awaiting_payment' && order.paymentMethod === 'online'" class="text-xs text-amber-700">Waiting for online payment</span>
+                            <span x-show="order.totalPaise > 0" class="ml-auto font-semibold" x-text="money(order.totalPaise)"></span>
+                            <button x-show="order.status === 'awaiting_payment'" class="btn-primary" x-on:click="markPaid(order)">Mark paid</button>
+                            <span x-show="confirmCancel === order.orderId && order.razorpayPaymentId" class="text-xs text-red-700">Paid online: refund it from the Razorpay dashboard.</span>
+                            <button x-show="isOpenOrder(order)" class="btn-danger" x-on:click="cancelOrder(order)"
+                                    x-text="confirmCancel === order.orderId ? 'Confirm cancel' : 'Cancel'"></button>
+                        </div>
+                        <ul class="divide-y divide-zinc-100">
+                            <template x-for="doc in order.documents" x-bind:key="doc.docId">
+                                <li class="flex flex-wrap items-center gap-3 px-4 py-2 text-sm">
+                                    <div class="min-w-0 flex-1">
+                                        <p class="truncate font-medium" x-text="doc.name"></p>
+                                        <p class="text-xs text-zinc-500" x-text="docSettings(doc)"></p>
+                                        <p x-show="doc.reason" class="text-xs text-red-700" x-text="doc.reason"></p>
+                                    </div>
+                                    <span class="text-xs text-zinc-500" x-text="docProgress(doc)"></span>
+                                    <span class="badge" x-bind:class="badge(doc.state)" x-text="label(doc.state)"></span>
+                                    <button x-show="canRetry(doc)" class="btn-ghost" x-on:click="retry(doc)">Retry</button>
+                                </li>
+                            </template>
+                        </ul>
+                    </article>
+                </template>
+            </main>
+
+            <!-- Printers -->
+            <main x-show="view === 'printers'" class="space-y-4 p-5">
+                <div class="flex items-center justify-between">
+                    <p class="text-sm text-zinc-600">Switch off what a printer cannot do, so customers are only offered what it can print.</p>
+                    <button class="btn-primary" x-on:click="rescan()" x-bind:disabled="scanning" x-text="scanning ? 'Scanning…' : 'Rescan'"></button>
+                </div>
+                <p x-show="printers.length === 0" class="py-12 text-center text-sm text-zinc-500">No printers yet. Press Rescan.</p>
+                <div class="card divide-y divide-zinc-100" x-show="printers.length > 0">
+                    <template x-for="printer in printers" x-bind:key="printer.printerId">
+                        <div class="flex flex-wrap items-center gap-4 px-4 py-3">
+                            <span class="font-mono text-sm text-zinc-400" x-text="'#' + printer.number"></span>
+                            <div class="min-w-0 flex-1">
+                                <p class="font-medium" x-text="printer.name"></p>
+                                <p class="text-xs text-zinc-500" x-text="printerStatus(printer)"></p>
+                            </div>
+                            <label class="flex items-center gap-1 text-sm"><input type="checkbox" x-bind:checked="printer.color" x-on:change="toggle(printer, 'color')"> Colour</label>
+                            <label class="flex items-center gap-1 text-sm"><input type="checkbox" x-bind:checked="printer.duplex" x-on:change="toggle(printer, 'duplex')"> Double-sided</label>
+                            <label class="flex items-center gap-1 text-sm"><input type="checkbox" x-bind:checked="printer.enabled" x-on:change="toggle(printer, 'enabled')"> In use</label>
+                        </div>
+                    </template>
+                </div>
+            </main>
+
+            <!-- Shop & QR -->
+            <main x-show="view === 'shop'" class="space-y-4 p-5">
+                <section class="card space-y-3 p-4">
+                    <h2 class="font-medium">Customer ordering link</h2>
+                    <p class="break-all font-mono text-sm" x-text="info.shop ? info.shop.shopUrl : ''"></p>
+                    <div class="flex gap-2">
+                        <button class="btn-ghost" x-on:click="open(info.shop.shopUrl)">Open shop page</button>
+                        <button class="btn-primary" x-on:click="open(info.shop.posterUrl)">Open QR poster</button>
+                    </div>
+                </section>
+                <section class="card space-y-3 p-4">
+                    <h2 class="font-medium">This PC</h2>
+                    <p class="text-sm text-zinc-600">Print Agent <span x-text="info.version"></span></p>
+                    <div class="flex gap-2">
+                        <button class="btn-ghost" x-on:click="openLogs()">Open logs folder</button>
+                        <button x-show="!confirmSignOut" class="btn-danger" x-on:click="confirmSignOut = true">Sign out</button>
+                    </div>
+                    <div x-show="confirmSignOut" class="rounded-md border border-red-200 bg-red-50 p-3 text-sm">
+                        <p class="text-red-900">Sign this PC out? It stops printing until it is paired again with a new code.</p>
+                        <div class="mt-2 flex gap-2">
+                            <button class="btn-danger" x-on:click="signOut()" x-bind:disabled="busy">Yes, sign out</button>
+                            <button class="btn-ghost" x-on:click="confirmSignOut = false">Keep signed in</button>
+                        </div>
+                    </div>
+                </section>
+            </main>
+        </div>
+    </template>
+</div>
+</body>
+</html>

@@ -1,0 +1,7 @@
+#!/bin/bash
+# Dev stand-in for CUPS lp, used by `npm run tauri:sim`: keeps the PDF instead of printing it.
+out="${TMPDIR:-/tmp}/printagent-sim"
+mkdir -p "$out"
+echo "$(date +%T) lp $*" >> "$out/lp.log"
+cp "${@: -1}" "$out/$(date +%s)-$RANDOM.pdf"
+echo "request id is Simulated-1 (1 file(s))"

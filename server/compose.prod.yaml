@@ -1,0 +1,44 @@
+# Production stack. Images come from the Server workflow; Postgres, Valkey, MinIO, Pusher and
+# Razorpay are reached through .env (see .env.example).
+#
+#   SERVER_IMAGE=ghcr.io/<owner>/<repo>/server docker compose -f compose.prod.yaml up -d
+#
+# Set TAG to a commit sha to pin or roll back a release (default: latest).
+
+x-app: &app
+  image: ${SERVER_IMAGE:?set SERVER_IMAGE, e.g. ghcr.io/owner/repo/server}-app:${TAG:-latest}
+  env_file: .env
+  environment:
+    LOG_CHANNEL: stderr
+  restart: unless-stopped
+  depends_on:
+    migrate:
+      condition: service_completed_successfully
+
+services:
+  migrate:
+    <<: *app
+    command: ["php", "artisan", "migrate", "--force"]
+    restart: "no"
+    depends_on: []
+
+  app:
+    <<: *app
+
+  # realtime first: pushes to shop PCs and order pages must not wait behind other jobs.
+  queue:
+    <<: *app
+    command: ["php", "artisan", "queue:work", "--queue=realtime,default"]
+
+  # Hourly print:prune cancels unpaid orders.
+  scheduler:
+    <<: *app
+    command: ["php", "artisan", "schedule:work"]
+
+  web:
+    image: ${SERVER_IMAGE}-web:${TAG:-latest}
+    restart: unless-stopped
+    ports:
+      - "${WEB_PORT:-8080}:80"
+    depends_on:
+      - app

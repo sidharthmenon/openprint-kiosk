@@ -1,0 +1,23 @@
+{
+  "name": "print-agent-ui",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "tauri": "tauri",
+    "tauri:sim": "PSVC_SERVER_URL=http://localhost:8080 PSVC_MONITOR_SIM=1 PATH=\"$PWD/dev:$PATH\" tauri dev"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "@tauri-apps/cli": "^2",
+    "tailwindcss": "^4.3.5",
+    "vite": "^8.4.2"
+  },
+  "dependencies": {
+    "@alpinejs/csp": "^3.17.6",
+    "@tauri-apps/api": "^2.13.0"
+  }
+}

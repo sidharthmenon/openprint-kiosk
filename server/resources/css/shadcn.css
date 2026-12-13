@@ -1,0 +1,201 @@
+/*
+ * shadcn/ui look for Filament's standalone components.
+ *
+ * Imported into its own cascade layer (`shadcn`), ordered after Filament's
+ * `components` layer and before `utilities`. Every rule here therefore beats
+ * Filament regardless of selector specificity, while Tailwind utility classes
+ * passed to a component still win. Because these rules beat Filament's own
+ * :hover / :focus-visible states too, those states are restated where a
+ * background or ring is overridden.
+ */
+
+/* ---------- Surfaces: 1px border, no ring, no shadow ---------- */
+
+.fi-ta-ctn,
+.fi-section:not(.fi-section-not-contained):not(.fi-aside),
+.fi-section.fi-aside:not(.fi-section-not-contained) > .fi-section-content-ctn {
+    @apply rounded-lg border border-border bg-background shadow-none ring-0;
+}
+
+.fi-section:not(.fi-section-not-contained):not(.fi-aside).fi-secondary {
+    @apply bg-muted/50;
+}
+
+.fi-ta-ctn .fi-ta-header-heading,
+.fi-section-header-heading {
+    @apply font-semibold tracking-tight;
+}
+
+.fi-ta-ctn .fi-ta-header-description,
+.fi-section-header-description {
+    @apply text-muted-foreground;
+}
+
+/* Dropdowns keep shadcn's popover shadow-md on top of the border. */
+.fi-dropdown-panel {
+    @apply rounded-lg border border-border bg-background shadow-md ring-0;
+}
+
+.fi-dropdown-list-item:not(.fi-disabled):not(.fi-color) {
+    @apply hover:bg-accent focus-visible:bg-accent;
+}
+
+/* ---------- Table ---------- */
+
+.fi-ta-header-cell {
+    @apply py-2.5 text-xs font-medium text-muted-foreground;
+}
+
+.fi-ta-row {
+    @apply hover:bg-muted/50;
+}
+
+/* ---------- Modal: bordered, soft shadow ---------- */
+
+.fi-modal > .fi-modal-window-ctn > .fi-modal-window {
+    @apply border border-border bg-background shadow-lg ring-0;
+}
+
+.fi-modal:not(.fi-modal-slide-over):not(.fi-width-screen) {
+    & > .fi-modal-window-ctn .fi-modal-window {
+        @apply rounded-lg;
+    }
+
+    &.fi-modal-has-sticky-header > .fi-modal-window-ctn > .fi-modal-window > .fi-modal-header {
+        @apply rounded-t-lg;
+    }
+
+    &.fi-modal-has-sticky-footer > .fi-modal-window-ctn > .fi-modal-window > .fi-modal-footer {
+        @apply rounded-b-lg;
+    }
+}
+
+.fi-modal-heading {
+    @apply font-semibold tracking-tight;
+}
+
+.fi-modal-description {
+    @apply text-muted-foreground;
+}
+
+/* ---------- Inputs ---------- */
+
+/*
+ * The border is drawn as an inset ring so the wrapper keeps Filament's 36px
+ * height (a real border would add 2px); the outer ring is the focus halo.
+ */
+.fi-input-wrp {
+    @apply rounded-md bg-transparent shadow-none ring-0 inset-ring inset-ring-input dark:bg-input/30;
+
+    &:not(.fi-disabled):not(:has(.fi-ac-action:focus)):focus-within {
+        @apply ring-[3px] ring-ring/50 inset-ring-ring;
+    }
+
+    &.fi-invalid {
+        @apply inset-ring-danger-600 dark:inset-ring-danger-500;
+
+        &:not(.fi-disabled):focus-within {
+            @apply ring-danger-600/20 inset-ring-danger-600 dark:ring-danger-500/40 dark:inset-ring-danger-500;
+        }
+    }
+
+    &.fi-disabled {
+        @apply bg-muted/50 dark:bg-input/20;
+    }
+}
+
+input.fi-input,
+.fi-select-input,
+.fi-fo-textarea textarea {
+    @apply placeholder:text-muted-foreground;
+}
+
+input[type='checkbox'].fi-checkbox-input {
+    @apply rounded-[4px] shadow-none ring-input checked:bg-foreground dark:ring-input dark:checked:bg-zinc-500;
+}
+
+/* ---------- Buttons ---------- */
+
+.fi-btn {
+    @apply h-9 gap-2 rounded-md px-4 py-2 font-medium shadow-none;
+
+    &.fi-size-xs {
+        @apply h-7 gap-1 px-2 py-1 text-xs;
+    }
+
+    &.fi-size-sm {
+        @apply h-8 gap-1.5 px-3 py-1.5;
+    }
+
+    &.fi-size-lg {
+        @apply h-10 px-6;
+    }
+
+    &.fi-size-xl {
+        @apply h-11 px-8;
+    }
+}
+
+/* Primary: near-black (inverted in dark mode). */
+.fi-btn.fi-color-primary:not(.fi-outlined):not(label) {
+    @apply bg-foreground text-background ring-0;
+
+    & > .fi-icon {
+        @apply text-background;
+    }
+
+    &:not(.fi-disabled):not([disabled]) {
+        @apply hover:bg-foreground/90 hover:text-background focus-visible:ring-[3px] focus-visible:ring-ring/50;
+    }
+}
+
+/* Gray (default) buttons: shadcn "outline" variant. */
+.fi-btn:not(.fi-color):not(label) {
+    @apply border border-input bg-background text-foreground ring-0 dark:bg-input/30;
+
+    & > .fi-icon {
+        @apply text-muted-foreground;
+    }
+
+    &:not(.fi-disabled):not([disabled]) {
+        @apply hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 dark:hover:bg-input/50;
+    }
+}
+
+.fi-icon-btn {
+    @apply rounded-md;
+}
+
+/* ---------- Badges ---------- */
+
+.fi-badge {
+    @apply rounded-md py-0.5;
+}
+
+/* ---------- Pagination ---------- */
+
+.fi-pagination .fi-pagination-items {
+    @apply rounded-md bg-background shadow-none ring-input dark:bg-input/30;
+}
+
+.fi-pagination .fi-pagination-item:first-of-type .fi-pagination-item-btn {
+    @apply rounded-s-md;
+}
+
+.fi-pagination .fi-pagination-item:last-of-type .fi-pagination-item-btn {
+    @apply rounded-e-md;
+}
+
+.fi-pagination .fi-pagination-item.fi-active .fi-pagination-item-btn {
+    @apply bg-accent;
+}
+
+.fi-pagination .fi-pagination-item.fi-active .fi-pagination-item-label {
+    @apply text-foreground;
+}
+
+/* ---------- Notifications (toasts) ---------- */
+
+.fi-no-notification:not(.fi-inline) {
+    @apply rounded-lg border border-border bg-background ring-0;
+}
