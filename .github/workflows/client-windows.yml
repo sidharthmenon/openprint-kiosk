@@ -36,9 +36,6 @@ jobs:
 
       - run: npm ci
 
-      - name: Unit tests
-        run: cargo test --manifest-path src-tauri/Cargo.toml
-
       - name: Fetch SumatraPDF print engine (GPLv3)
         shell: pwsh
         run: |
@@ -49,6 +46,10 @@ jobs:
           $exe = Get-ChildItem sumatra -Recurse -Filter *.exe | Select-Object -First 1
           if (-not $exe) { throw "No exe in $zip" }
           Copy-Item $exe.FullName src-tauri/bin/SumatraPDF.exe
+
+      # After the fetch: on Windows, tauri-build checks that bundled resources exist even for tests.
+      - name: Unit tests
+        run: cargo test --manifest-path src-tauri/Cargo.toml
 
       - name: Build installer
         uses: tauri-apps/tauri-action@v0
