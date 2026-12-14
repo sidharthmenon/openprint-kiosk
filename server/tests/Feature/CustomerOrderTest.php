@@ -128,4 +128,21 @@ class CustomerOrderTest extends TestCase
         session()->push('print.orders', $order->id);
         Livewire::test(OrderPage::class, ['order' => $order])->assertSee($order->pickup_code);
     }
+
+    public function test_pages_carry_the_public_socket_settings_but_never_the_secret(): void
+    {
+        config([
+            'broadcasting.connections.pusher.key' => 'public-key',
+            'broadcasting.connections.pusher.secret' => 'top-secret',
+            'broadcasting.connections.pusher.options.cluster' => 'ap2',
+            'broadcasting.connections.pusher.options.host' => 'api-ap2.pusher.com',
+        ]);
+
+        $page = $this->get('/s/'.Machine::factory()->create()->id)->assertOk();
+
+        preg_match('/<meta name="pusher-config" content="([^"]*)"/', $page->getContent(), $meta);
+        $settings = json_decode(html_entity_decode($meta[1]), true);
+        $this->assertSame(['public-key', 'ap2', 'ws-ap2.pusher.com'], [$settings['key'], $settings['cluster'], $settings['host']]);
+        $page->assertDontSee('top-secret');
+    }
 }

@@ -4,17 +4,18 @@ import Pusher from 'pusher-js';
 window.Pusher = Pusher;
 
 // Live updates are optional: without a key the pages fall back to their slow poll.
-const env = import.meta.env;
+// The server puts its public socket settings in the page (layouts/base.blade.php), read here at runtime.
+const config = JSON.parse(document.querySelector('meta[name="pusher-config"]')?.content || '{}');
 
-if (env.VITE_PUSHER_APP_KEY) {
+if (config.key) {
     window.Echo = new Echo({
         broadcaster: 'pusher',
-        key: env.VITE_PUSHER_APP_KEY,
-        cluster: env.VITE_PUSHER_APP_CLUSTER || 'mt1',
-        wsHost: env.VITE_PUSHER_HOST || undefined,
-        wsPort: Number(env.VITE_PUSHER_PORT || 80),
-        wssPort: Number(env.VITE_PUSHER_PORT || 443),
-        forceTLS: (env.VITE_PUSHER_SCHEME || 'https') === 'https',
+        key: config.key,
+        cluster: config.cluster,
+        wsHost: config.host,
+        wsPort: config.port,
+        wssPort: config.port,
+        forceTLS: config.tls,
         enabledTransports: ['ws', 'wss'],
     });
 }
