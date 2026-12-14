@@ -52,6 +52,9 @@ jobs:
       - run: cp .env.example .env && php artisan key:generate
       # Pages under test load the Vite manifest.
       - run: npm ci --no-audit --no-fund && npm run build
+      # Servers send .mjs as application/octet-stream and browsers then refuse the pdf.js worker (see vite.config.js).
+      - name: No .mjs files in the build
+        run: "! find public/build -name '*.mjs' | grep ."
       - run: vendor/bin/pint --test
       - run: php artisan test
 
