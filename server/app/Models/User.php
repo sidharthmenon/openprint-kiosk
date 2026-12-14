@@ -34,6 +34,16 @@ class User extends Authenticatable
     }
 
     /**
+     * No broadcast notifications go to users, so there is no private channel. Without this, Filament's
+     * notifications component subscribes to App.Models.User.{id} and asks /broadcasting/auth, which
+     * only exists for shop PCs (under /api).
+     */
+    public function receivesBroadcastNotificationsOn(): ?string
+    {
+        return null;
+    }
+
+    /**
      * Landing page after login: the route named by the first role's type, else home.
      */
     public function homeUrl(): string

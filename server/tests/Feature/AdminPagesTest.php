@@ -73,4 +73,15 @@ class AdminPagesTest extends TestCase
         $shop = Machine::query()->sole();
         $this->assertSame([0, 3], [$shop->separators_before, $shop->separators_after]);
     }
+
+    public function test_admin_pages_do_not_subscribe_to_a_private_user_channel(): void
+    {
+        $this->seed(PermissionSeeder::class);
+
+        // Filament's notifications would ask /broadcasting/auth, which only exists for shop PCs.
+        $this->actingAs(User::factory()->create()->assignRole('super'))
+            ->get('/admin/shops')
+            ->assertOk()
+            ->assertDontSee('Echo.private', false);
+    }
 }
