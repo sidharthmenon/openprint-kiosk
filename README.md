@@ -107,7 +107,7 @@ On first start the agent asks for a pairing code: use **Make code** on the shop 
   | Linux | `~/.local/share/xyz.sidharth.print` |
 
 - **Development variables:** `PSVC_SERVER_URL` overrides the settings file, `PSVC_MONITOR=off` turns off print progress tracking, and `PSVC_MONITOR_SIM=1` simulates it.
-- **Installers:** the `client.yml` workflow builds a Windows installer and a universal macOS `.dmg` on every push to `main` that changes `client/` (artifacts `print-agent-windows` and `print-agent-macos`). Pushing a tag such as `v0.1.0`, matching the version in `client/src-tauri/tauri.conf.json`, also publishes both on a GitHub release. Neither is code-signed, so Windows SmartScreen and macOS Gatekeeper warn on first start.
+- **Installers:** the `client.yml` workflow builds a Windows installer and a universal macOS `.dmg`. To release, set the version in `client/src-tauri/tauri.conf.json`, `client/src-tauri/Cargo.toml` and `client/package.json`, then push a matching tag such as `v0.1.1`: the workflow builds both installers and publishes them on a GitHub release. Pull requests that change `client/`, and manual runs from the Actions tab, build them too, as the artifacts `print-agent-windows` and `print-agent-macos`. Neither is code-signed, so Windows SmartScreen and macOS Gatekeeper warn on first start.
 
 ## Tests
 
