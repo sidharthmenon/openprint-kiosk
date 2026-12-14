@@ -4,6 +4,8 @@
 #
 #   docker build --target app -t print-server-app .
 #   docker build --target web -t print-server-web .
+#
+# CI builds both for linux/amd64 and linux/arm64.
 
 FROM php:8.5-fpm AS base
 RUN apt-get update && apt-get install -y --no-install-recommends libicu-dev libpq-dev libzip-dev \
@@ -24,7 +26,8 @@ COPY . .
 RUN composer dump-autoload --optimize --no-dev --no-interaction
 
 # The CSS imports Filament styles from vendor/, so assets build after Composer.
-FROM node:22-slim AS assets
+# The built CSS and JS are the same on every platform, so this stage runs natively, not emulated.
+FROM --platform=$BUILDPLATFORM node:22-slim AS assets
 WORKDIR /var/www
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
